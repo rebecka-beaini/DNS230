@@ -1,0 +1,238 @@
+/* Tout l’aspect visuel du site "Pink Kong".
+   Palette : noir et rose, comme le singe. 
+   Les tailles s’adaptent à la largeur et à la hauteur de l’écran (unités vw et vh). */
+
+/* Couleurs et espaces */ 
+:root {
+  color-scheme: dark;
+  --fond: #08080a;          /* noir du fond */
+  --carte: #151419;         /* fond des cartes sur lesquelles les gages sont écrites */
+  --bordure: #2c2a33;       /* bordures discrètes */
+  --texte: #f7f1f5;         /* texte principal */
+  --discret: #a99ca6;       /* texte secondaire */
+  --rose: #ff4fa3;          /* rose du singe */
+  --rose-clair: #ff8cc6;
+  --rose-sombre: #7a2858;
+  --oui: #4cc27f;           /* vert du OUI */
+  --non: #ef6a62;           /* rouge du NON */
+
+  --espace: clamp(14px, 3vh, 36px);   /* espacement standard entre les éléments */
+}
+
+* { box-sizing: border-box; }
+
+/* La page occupe exactement l’écran : pas de défilement */
+body {
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 20px;
+  gap: 10px;
+}
+
+[hidden] { display: none !important; }
+
+/* Barre de connexion (en haut) qui montre si le cable USB connecté au Circuit Playground est bien connecté à Pink Kong */
+.barre { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
+
+button {
+  font: inherit;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--rose-sombre);
+  background: transparent;
+  color: var(--rose);
+  cursor: pointer;
+}
+button:disabled { opacity: .4; cursor: default; }
+#statut { color: var(--discret); font-size: .9rem; }
+
+/* Zone principale (prend tout l’espace qui reste sur l'écran) */
+main {
+  flex: 1;
+  min-height: 0;
+  width: min(1000px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Chaque écran ajuste ses éléments avec de l’espace entre eux */
+main > section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--espace);
+}
+
+/* Textes */
+.titre {
+  font-size: clamp(3rem, min(10vw, 15vh), 7rem);
+  font-weight: 800;
+  line-height: 1.05;
+  margin: 0;
+  color: var(--rose);
+}
+
+/* « Touchez un bras pour commencer » */
+.consigne {
+  font-size: clamp(2.2rem, min(7vw, 8.5vh), 4.8rem);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
+  animation: pulsation 2.4s ease-in-out infinite;
+}
+
+.etiquette { color: var(--discret); font-size: clamp(1rem, min(2.4vw, 2.8vh), 1.5rem); margin: 0; }
+
+/* Carte du gage */ 
+.gage {
+  width: 100%;
+  background: var(--carte);
+  border: 3px solid var(--rose-sombre);
+  border-radius: 28px;
+  padding: clamp(16px, 3.5vh, 44px) clamp(20px, 4vw, 56px);
+  font-size: clamp(1.4rem, min(4.5vw, 4.6vh), 3.2rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* Choix OUI / NON */
+.choix { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; }
+.bras {
+  border: 3px solid var(--bordure);
+  background: var(--carte);
+  border-radius: 22px;
+  padding: clamp(10px, 2.2vh, 22px) 12px;
+  font-size: clamp(1rem, min(2.4vw, 2.8vh), 1.5rem);
+  color: var(--discret);
+}
+.bras strong { display: block; font-size: clamp(1.8rem, min(5vw, 6vh), 3rem); margin-top: 4px; }
+.bras.oui strong { color: var(--oui); }
+.bras.non strong { color: var(--non); }
+
+/* Points de progression */
+.points { display: flex; gap: 14px; justify-content: center; }
+.point { width: 20px; height: 20px; border-radius: 50%; background: var(--bordure); }
+.point.fait { background: var(--rose); }
+.point.courant { background: var(--carte); outline: 3px solid var(--rose); }
+
+/* Minuterie */
+/* Espace réduit entre la minuterie, la barre et le gage */
+#ecranMinuterie { gap: clamp(10px, 2.2vh, 24px); }
+
+.minuterie {
+  font-size: clamp(4rem, min(18vw, 21vh), 10rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+/* Les 10 dernières secondes : le chiffre rose pulse */
+.minuterie.urgent {
+  color: var(--rose);
+  animation: pulsation 1s ease-in-out infinite;
+}
+
+/* Barre rose qui indique le temps restant */
+.jauge {
+  width: 100%;
+  height: clamp(18px, 3vh, 26px);
+  border-radius: 13px;
+  background: var(--carte);
+  border: 2px solid var(--rose-sombre);
+  overflow: hidden;
+}
+#remplissage {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--rose), var(--rose-clair));
+  box-shadow: 0 0 18px var(--rose);
+  border-radius: 13px;
+  transition: width .25s linear;
+}
+#remplissage.urgent { animation: pulsation 1s ease-in-out infinite; }
+
+/* « Touchez un bras quand vous avez terminé » */
+#aideMinuterie {
+  font-size: clamp(1.4rem, min(3.2vw, 3.8vh), 2.2rem);
+  color: var(--texte);
+  opacity: .85;
+}
+
+/* Résultat */
+.resultat { font-size: clamp(2.6rem, min(9vw, 12vh), 6rem); font-weight: 800; margin: 0; }
+.resultat.oui { color: var(--oui); }
+.resultat.non { color: var(--non); }
+
+/* Bilan */
+#listeBilan { list-style: none; padding: 0; margin: 0; width: 100%; text-align: left; }
+#listeBilan li {
+  background: var(--carte);
+  border: 1px solid var(--bordure);
+  border-radius: 16px;
+  padding: clamp(8px, 1.6vh, 16px) 20px;
+  margin-bottom: clamp(6px, 1.2vh, 12px);
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  font-size: clamp(1rem, min(2.2vw, 2.6vh), 1.4rem);
+}
+#listeBilan .marque { font-weight: 800; }
+#listeBilan .marque.oui { color: var(--oui); }
+#listeBilan .marque.non { color: var(--non); }
+
+/* Bouton Recommencer (tactile, pour l’iPad) */
+.btn-recommencer {
+  min-height: 60px;
+  padding: 14px 40px;
+  font-size: 1.3rem;
+  font-weight: 600;
+  border: 2px solid var(--rose-sombre);
+  touch-action: manipulation;           /* évite le zoom au double toucher */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.btn-recommencer.confirmer {
+  background: var(--rose);
+  border-color: var(--rose);
+  color: var(--fond);
+}
+
+/* Journal technique */
+/* Collé en bas à gauche, hors de la mise en page : il ne prend aucune place.
+   En l’ouvrant, il grandit vers le haut. */
+details {
+  position: fixed;
+  left: 10px;
+  bottom: 10px;
+  width: min(380px, 60vw);
+  color: var(--discret);
+  font-size: .8rem;
+  opacity: .5;
+}
+details[open] { opacity: 1; background: var(--fond); }
+#journal {
+  background: var(--carte);
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  padding: 10px 14px;
+  max-height: 160px;
+  overflow-y: auto;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Animation */
+@keyframes pulsation {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .55; }
+}

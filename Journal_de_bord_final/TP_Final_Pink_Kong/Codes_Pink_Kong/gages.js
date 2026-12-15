@@ -1,0 +1,48 @@
+// gages.js – la liste des gages que le site web lit.
+// Chaque gage a un numéro (id), le texte affiché à l’écran et son fichier audio.
+// Les fichiers audio vont dans un dossier "audio" à côté de index.html :
+//   audio/gage01.mp3, audio/gage02.mp3 ... audio/gage40.mp3
+// L’ordre ici doit correspondre à l’ordre des enregistrements.
+
+const GAGES = [
+  { id: 1,  texte: "Donne un câlin à quelqu’un dans ton entourage", audio: "audio/gage01.mp3" },
+  { id: 2,  texte: "Imite un accent français et dit: « On est pas sorti de l’auberge quoi »", audio: "audio/gage02.mp3" },
+  { id: 3,  texte: "Dessine une abeille en moins de 1 minute", audio: "audio/gage03.mp3" },
+  { id: 4,  texte: "Fais 5 tours sur toi-même", audio: "audio/gage04.mp3" },
+  { id: 5,  texte: "Fais semblant d’être un animateur de télévision pendant 1 minute et décrit ce qui se passe dans la salle", audio: "audio/gage05.mp3" },
+  { id: 6,  texte: "Complimente sincèrement 3 personnes autour de toi", audio: "audio/gage06.mp3" },
+  { id: 7,  texte: "Fais un high-five à 5 personnes", audio: "audio/gage07.mp3" },
+  { id: 8,  texte: "Trouver une personne qui à la même couleur/motif de chandail que toi", audio: "audio/gage08.mp3" },
+  { id: 9,  texte: "Fais rire quelqu’un que tu ne connais pas", audio: "audio/gage09.mp3" },
+  { id: 10, texte: "Joue à roche-papier-ciseaux avec la personne à côté de toi", audio: "audio/gage10.mp3" },
+  { id: 11, texte: "Fais un discours de motivation sur les […]", audio: "audio/gage11.mp3" },
+  { id: 12, texte: "Choisi un chiffre entre 1 et 10. On doit le deviner", audio: "audio/gage12.mp3" },
+  { id: 13, texte: "Décris-toi en 3 mots", audio: "audio/gage13.mp3" },
+  { id: 14, texte: "Présente-toi comme si tu venais de gagner un Oscar", audio: "audio/gage14.mp3" },
+  { id: 15, texte: "Invente une nouvelle fête nationale et explique comment on la célèbre", audio: "audio/gage15.mp3" },
+  { id: 16, texte: "Déclare ta flamme à une chaise comme si c’était l’amour de ta vie", audio: "audio/gage16.mp3" },
+  { id: 17, texte: "Demande à quelqu’un de te donner un conseil amoureux", audio: "audio/gage17.mp3" },
+  { id: 18, texte: "Réunir [x] personnes pour prendre une photo", audio: "audio/gage18.mp3" },
+  { id: 19, texte: "Demande à quelqu’un de te donner un surnom et utilise le pendant 10 minutes", audio: "audio/gage19.mp3" },
+  { id: 20, texte: "Convaincre quelqu’un d'inventer une danse avec toi", audio: "audio/gage20.mp3" },
+  { id: 21, texte: "Nomme 30 pays en 1 minute", audio: "audio/gage21.mp3" },
+  { id: 22, texte: "Dessine ton portrait en 1 minute", audio: "audio/gage22.mp3" },
+  { id: 23, texte: "Récite l’alphabet à l’envers aussi loin que possible", audio: "audio/gage23.mp3" },
+  { id: 24, texte: "Écrit un beau message pour un proche", audio: "audio/gage24.mp3" },
+  { id: 25, texte: "Faites une pose de super-héros", audio: "audio/gage25.mp3" },
+  { id: 26, texte: "Obtient 3 conseils de vie de la part d’un inconnu", audio: "audio/gage26.mp3" },
+  { id: 27, texte: "Parles pendant 1 minute avec une langue inventée avec la personnes à côté de toi", audio: "audio/gage27.mp3" },
+  { id: 28, texte: "Mime ton travail/programme d’étude aux personnes à côté de toi", audio: "audio/gage28.mp3" },
+  { id: 29, texte: "Fais un débat entre deux personnes sur [...]", audio: "audio/gage29.mp3" },
+  { id: 30, texte: "Trouve quelqu’un qui est né le même mois que toi", audio: "audio/gage30.mp3" },
+  { id: 31, texte: "Raconte ta théorie de complot (conspiracy theory) la plus absurde", audio: "audio/gage31.mp3" },
+  { id: 32, texte: "Appelle un ami et demande-lui : « Si tu pouvais être un légume, lequel serais-tu ? »", audio: "audio/gage32.mp3" },
+  { id: 33, texte: "Convaincre quelqu’un de prendre une photo de ton groupe", audio: "audio/gage33.mp3" },
+  { id: 34, texte: "Raconte le meilleur conseil que t’as reçu", audio: "audio/gage34.mp3" },
+  { id: 35, texte: "Trouve deux personnes qui ont le même prénom", audio: "audio/gage35.mp3" },
+  { id: 36, texte: "Créer un beat avec 4 inconnus", audio: "audio/gage36.mp3" },
+  { id: 37, texte: "Créer un poème avec 4 mots choisis", audio: "audio/gage37.mp3" },
+  { id: 38, texte: "Dessine ton portrait en 1 minute", audio: "audio/gage38.mp3" },
+  { id: 39, texte: "Recréer l’expression faciale d’une photo choisie", audio: "audio/gage39.mp3" },
+  { id: 40, texte: "Prends une photo avec quelqu’un qui a un objet d’une couleur choisie par le groupe", audio: "audio/gage40.mp3" },
+];

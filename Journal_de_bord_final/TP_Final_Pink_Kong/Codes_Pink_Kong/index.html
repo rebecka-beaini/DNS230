@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Pink Kong</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="barre">
+    <button id="connecter">Connecter Pink Kong</button>
+    <span id="statut">Non connecté</span>
+  </div>
+
+  <main>
+    <!-- Écran 1 : en attente du premier toucher -->
+    <section id="ecranAttente">
+      <h1 class="titre">Pink Kong</h1>
+      <p class="consigne">Touchez un bras pour commencer</p>
+    </section>
+
+    <!-- Écran 2 : un gage est affiché -->
+    <section id="ecranGage" hidden>
+      <p class="etiquette" id="progression"></p>
+      <div class="points" id="points"></div>
+      <p class="etiquette">Pink Kong te lance ce pari :</p>
+      <div class="gage" id="texteGage"></div>
+      <div class="choix">
+        <div class="bras oui">Bras gauche<strong>OUI</strong></div>
+        <div class="bras non">Bras droit<strong>NON</strong></div>
+      </div>
+    </section>
+
+    <!-- Écran 3 : résultat de la réponse -->
+    <section id="ecranResultat" hidden>
+      <p class="resultat" id="texteResultat"></p>
+    </section>
+
+    <!-- Écran 3b : minuterie d’une minute pendant le gage -->
+    <section id="ecranMinuterie" hidden>
+      <p class="etiquette">C’est à toi de jouer !</p>
+      <div class="minuterie" id="affichageMinuterie">1:00</div>
+      <div class="jauge"><div id="remplissage"></div></div>
+      <div class="gage" id="texteGageMinuterie"></div>
+      <p class="etiquette" id="aideMinuterie">Touchez un bras quand vous avez terminé</p>
+    </section>
+
+    <!-- Écran 4 : bilan de la partie -->
+    <section id="ecranBilan" hidden>
+      <h2 class="titre" id="titreBilan"></h2>
+      <ul id="listeBilan"></ul>
+    </section>
+  </main>
+
+  <!-- Bouton tactile pour tout recommencer (caché sur l’écran de départ) -->
+  <button id="recommencer" class="btn-recommencer" hidden>Recommencer</button>
+
+  <details>
+    <summary>Journal technique</summary>
+    <div id="journal" aria-live="polite"></div>
+    <p>Sans Pink Kong, utilisez les touches <b>O</b> (oui) et <b>N</b> (non) du clavier pour tester.</p>
+  </details>
+
+<script src="gages.js"></script>
+<script>
+  // Réglages
+  const NB_GAGES_MAX = 5;          // nombre maximum de gages par partie
+  const DUREE_RESULTAT_MS = 2500;  // durée d’affichage du résultat
+  const DUREE_MINUTERIE_S = 60;        // durée de la minuterie du gage (en secondes)
+  const TOUCHER_POUR_TERMINER = true;  // true = toucher un bras termine le gage plus tôt
+  const VERROU_TERMINER_MS = 3000;     // délai avant que le toucher puisse terminer le gage
+  const DUREE_TEMPS_ECOULE_MS = 2000;  // durée d’affichage de « Temps écoulé ! »
+  const DUREE_BILAN_MS = 10000;    // durée d’affichage du bilan avant le retour à l’écran de départ
+
+  // Éléments de la page
+  const boutonConnecter = document.getElementById("connecter");
+  const statutEl = document.getElementById("statut");
+  const journalEl = document.getElementById("journal");
+  const boutonRecommencer = document.getElementById("recommencer");
+  const ecrans = {
+    attente: document.getElementById("ecranAttente"),
+    gage: document.getElementById("ecranGage"),
+    resultat: document.getElementById("ecranResultat"),
+    minuterie: document.getElementById("ecranMinuterie"),
+    bilan: document.getElementById("ecranBilan"),
+  };
+
+  function afficherEcran(nom) {
+    for (const cle in ecrans) ecrans[cle].hidden = (cle !== nom);
+    boutonRecommencer.hidden = (nom === "attente");
+  }
+  function definirStatut(texte) { statutEl.textContent = texte; }
+  function noterJournal(texte) {
+    const heure = new Date().toLocaleTimeString();
+    journalEl.insertAdjacentHTML("afterbegin", `<div>${heure}  ${texte}</div>`);
+  }
+
+  // Pioche (gage) aléatoire (sans répétition)
+  let pioche = [];
+
+  function melanger(liste) {
+    const copie = [...liste];
+    for (let i = copie.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copie[i], copie[j]] = [copie[j], copie[i]];
+    }
+    return copie;
+  }
+
+  function preparerPioche() {
+    // On remélange tout au début d’une partie s’il ne reste pas assez de gages, pour garantir qu’aucun gage ne se répète pendant une même partie.
+    if (pioche.length < NB_GAGES_MAX) pioche = melanger(GAGES);
+  }
+
+  function tirerGage() {
+    return pioche.pop();
+  }
+
+  // Audio
+  let audioCourant = null;
+
+  function jouerAudio(chemin) {
+    arreterAudio();
+    audioCourant = new Audio(chemin);
+    // Si le fichier n’existe pas encore ou si le navigateur bloque le son, on continue sans bruit
+    audioCourant.play().catch(() => {});
+  }
+  function arreterAudio() {
+    if (audioCourant) { audioCourant.pause(); audioCourant = null; }
+  }
+
+  // Délais annulables (permet de passer au prochain gage si le joueur le souhaite)
+  let delaisEnCours = [];
+
+  function planifier(fonction, ms) {
+    const id = setTimeout(() => {
+      delaisEnCours = delaisEnCours.filter(d => d !== id);
+      fonction();
+    }, ms);
+    delaisEnCours.push(id);
+  }
+
+  function annulerDelais() {
+    delaisEnCours.forEach(clearTimeout);
+    delaisEnCours = [];
+  }
+
+  // État de la partie 
+  let etat = "attente";            // attente | gage | resultat | minuterie | tempsEcoule | bilan
+  let historique = [];             // { gage, acceptee }
+  let gageCourant = null;
+
+  function demarrerPartie() {
+    historique = [];
+    preparerPioche();
+    noterJournal("Nouvelle partie");
+    montrerGage();
+  }
+
+  function montrerGage() {
+    gageCourant = tirerGage();
+    etat = "gage";
+
+    document.getElementById("progression").textContent =
+      `Gage ${historique.length + 1} sur ${NB_GAGES_MAX}`;
+
+    const points = document.getElementById("points");
+    points.innerHTML = "";
+    for (let i = 0; i < NB_GAGES_MAX; i++) {
+      const p = document.createElement("span");
+      p.className = "point" + (i < historique.length ? " fait" : i === historique.length ? " courant" : "");
+      points.appendChild(p);
+    }
+
+    document.getElementById("texteGage").textContent = gageCourant.texte;
+    afficherEcran("gage");
+    jouerAudio(gageCourant.audio);
+  }
+
+  function repondre(acceptee) {
+    arreterAudio();
+    historique.push({ gage: gageCourant, acceptee });
+    etat = "resultat";
+
+    const resultat = document.getElementById("texteResultat");
+    resultat.textContent = acceptee ? "Gage accepté !" : "Gage refusé";
+    resultat.className = "resultat " + (acceptee ? "oui" : "non");
+    afficherEcran("resultat");
+
+    // Un gage accepté déclenche la minuterie ; un gage refusé passe directement à la suite
+    planifier(acceptee ? demarrerMinuterie : passerALaSuite, DUREE_RESULTAT_MS);
+  }
+
+  // Minuterie du gage
+  let minuterieId = null;
+  let minuterieFin = 0;
+  let minuterieVerrouJusqua = 0;
+
+  function formaterTemps(secondes) {
+    const m = Math.floor(secondes / 60);
+    const s = secondes % 60;
+    return m + ":" + String(s).padStart(2, "0");
+  }
+
+  function demarrerMinuterie() {
+    etat = "minuterie";
+    document.getElementById("texteGageMinuterie").textContent = gageCourant.texte;
+    document.getElementById("aideMinuterie").hidden = !TOUCHER_POUR_TERMINER;
+    minuterieFin = Date.now() + DUREE_MINUTERIE_S * 1000;
+    minuterieVerrouJusqua = Date.now() + VERROU_TERMINER_MS;
+    afficherEcran("minuterie");
+    noterJournal("Minuterie démarrée (" + DUREE_MINUTERIE_S + " s)");
+    mettreAJourMinuterie();
+    minuterieId = setInterval(mettreAJourMinuterie, 200);
+  }
+
+  function mettreAJourMinuterie() {
+    const restantMs = Math.max(0, minuterieFin - Date.now());
+    const secondes = Math.ceil(restantMs / 1000);
+    const urgent = secondes <= 10;
+
+    const affichage = document.getElementById("affichageMinuterie");
+    const remplissage = document.getElementById("remplissage");
+    affichage.textContent = formaterTemps(secondes);
+    affichage.classList.toggle("urgent", urgent);
+    remplissage.style.width = (restantMs / (DUREE_MINUTERIE_S * 1000) * 100) + "%";
+    remplissage.classList.toggle("urgent", urgent);
+
+    if (restantMs <= 0) terminerMinuterie(true);
+  }
+
+  // tempsEcoule = true : la minuterie est arrivée à zéro
+  // tempsEcoule = false : le joueur a touché un bras pour terminer plus tôt
+  function terminerMinuterie(tempsEcoule) {
+    clearInterval(minuterieId);
+    minuterieId = null;
+
+    if (tempsEcoule) {
+      etat = "tempsEcoule";
+      const affichage = document.getElementById("affichageMinuterie");
+      affichage.textContent = "Temps écoulé !";
+      affichage.classList.add("urgent");
+      planifier(passerALaSuite, DUREE_TEMPS_ECOULE_MS);
+    } else {
+      passerALaSuite();
+    }
+  }
+
+  function passerALaSuite() {
+    if (historique.length >= NB_GAGES_MAX) montrerBilan();
+    else montrerGage();
+  }
+
+  function montrerBilan() {
+    etat = "bilan";
+
+    const nbAcceptes = historique.filter(h => h.acceptee).length;
+    document.getElementById("titreBilan").textContent =
+      `Tu as accepté ${nbAcceptes} gage${nbAcceptes > 1 ? "s" : ""} sur ${NB_GAGES_MAX}`;
+
+    const liste = document.getElementById("listeBilan");
+    liste.innerHTML = "";
+    for (const h of historique) {
+      const li = document.createElement("li");
+      const marque = document.createElement("span");
+      marque.className = "marque " + (h.acceptee ? "oui" : "non");
+      marque.textContent = h.acceptee ? "OUI" : "NON";
+      const texte = document.createElement("span");
+      texte.textContent = h.gage.texte;
+      li.append(marque, texte);
+      liste.appendChild(li);
+    }
+
+    afficherEcran("bilan");
+
+    // Après le délai, on revient automatiquement au premier écran
+    planifier(retourAccueil, DUREE_BILAN_MS);
+  }
+
+  function retourAccueil() {
+    etat = "attente";
+    afficherEcran("attente");
+  }
+
+  // Remet tout à zéro et retourne au premier écran
+  function recommencer() {
+    annulerDelais();
+    clearInterval(minuterieId);
+    minuterieId = null;
+    arreterAudio();
+    historique = [];
+    gageCourant = null;
+    noterJournal("Partie réinitialisée");
+    retourAccueil();
+  }
+
+  // Le bouton demande une deuxième pression pour confirmer, pour éviter qu’une personne interrompe une partie par accident.
+  let confirmationEnCours = false;
+  let delaiConfirmation = null;
+
+  function reinitialiserBouton() {
+    confirmationEnCours = false;
+    clearTimeout(delaiConfirmation);
+    boutonRecommencer.textContent = "Recommencer";
+    boutonRecommencer.classList.remove("confirmer");
+  }
+
+  boutonRecommencer.addEventListener("click", () => {
+    if (!confirmationEnCours) {
+      confirmationEnCours = true;
+      boutonRecommencer.textContent = "Appuyer encore pour confirmer";
+      boutonRecommencer.classList.add("confirmer");
+      delaiConfirmation = setTimeout(reinitialiserBouton, 3000);
+    } else {
+      reinitialiserBouton();
+      recommencer();
+    }
+  });
+
+  // Appelée à chaque réponse reçue de Pink Kong (ou du clavier). Reponse est "OUI" ou "NON".
+  function gererReponse(reponse) {
+    noterJournal("Réponse : " + reponse);
+
+    if (etat === "attente") {
+      demarrerPartie();                          // le premier toucher lance la partie
+    } else if (etat === "gage") {
+      repondre(reponse === "OUI");
+    } else if (etat === "minuterie" && TOUCHER_POUR_TERMINER && Date.now() >= minuterieVerrouJusqua) {
+      terminerMinuterie(false);                  // le joueur a terminé son gage
+    }
+    // pendant les états "resultat", "tempsEcoule" et "bilan", les touchers sont ignorés
+  }
+
+  // Connexion Web Serial
+  let port = null;
+
+  async function connecter() {
+    if (!("serial" in navigator)) {
+      definirStatut("Web Serial n’est pas pris en charge ici. Utilisez Chrome ou Edge.");
+      return;
+    }
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+      // Le Circuit Playground Express n’envoie des données que si le signal DTR est activé
+      await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+      definirStatut("Connecté ✔");
+      boutonConnecter.disabled = true;
+      lireEnContinu();
+    } catch (err) {
+      definirStatut("Connexion impossible : " + err.message);
+    }
+  }
+
+  async function lireEnContinu() {
+    const decodeur = new TextDecoder();
+    let tampon = "";
+    const lecteur = port.readable.getReader();
+    try {
+      while (true) {
+        const { value, done } = await lecteur.read();
+        if (done) break;
+        tampon += decodeur.decode(value, { stream: true });
+        const lignes = tampon.split("\n");
+        tampon = lignes.pop();                    // on garde la partie incomplète
+        for (const brut of lignes) {
+          const ligne = brut.trim().toUpperCase();
+          if (ligne === "YES" || ligne === "OUI") gererReponse("OUI");
+          else if (ligne === "NO" || ligne === "NON") gererReponse("NON");
+          else if (ligne) noterJournal("Reçu : " + ligne);   // texte inattendu, pour le débogage
+        }
+      }
+    } catch (err) {
+      definirStatut("Connexion perdue : " + err.message);
+    } finally {
+      lecteur.releaseLock();
+      try { await port.close(); } catch (e) {}
+      boutonConnecter.disabled = false;
+      definirStatut("Déconnecté");
+    }
+  }
+
+  boutonConnecter.addEventListener("click", connecter);
+
+  // Simulation au clavier pour tester sans Pink Kong : O = oui, N = non
+  document.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    const touche = e.key.toLowerCase();
+    if (touche === "o" || touche === "y") gererReponse("OUI");
+    if (touche === "n") gererReponse("NON");
+  });
+
+  afficherEcran("attente");
+</script>
+</body>
+</html>
